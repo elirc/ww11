@@ -1,27 +1,27 @@
 # Build Journal
 
 ## Stage 1 — Project framing and stack
-- Built: The initial project shell in [package.json](/c:/Users/Owner/Desktop/ww11/package.json), [tsconfig.json](/c:/Users/Owner/Desktop/ww11/tsconfig.json), [tailwind.config.ts](/c:/Users/Owner/Desktop/ww11/tailwind.config.ts), and [src/app/layout.tsx](/c:/Users/Owner/Desktop/ww11/src/app/layout.tsx).
+- Built: The initial project shell in [package.json](../../package.json), [tsconfig.json](../../tsconfig.json), [tailwind.config.ts](../../tailwind.config.ts), and [src/app/layout.tsx](../../src/app/layout.tsx).
 - Decisions made: Chose Next.js, TypeScript, Prisma, REST, Zod, React Query, and Tailwind. Chose a single-tenant sponsor-operated model with site-level scoping instead of full multi-tenancy.
 - Why: The project is a backend-oriented internal CRUD system with complex domain rules, not a realtime product or public SaaS tenant platform.
 
 ## Stage 2 — Domain model and persistence boundary
-- Built: [prisma/schema.prisma](/c:/Users/Owner/Desktop/ww11/prisma/schema.prisma), [src/types/domain.ts](/c:/Users/Owner/Desktop/ww11/src/types/domain.ts), [src/lib/mock-db/seed.ts](/c:/Users/Owner/Desktop/ww11/src/lib/mock-db/seed.ts), and repositories under [src/repositories](/c:/Users/Owner/Desktop/ww11/src/repositories).
-- Decisions made: Used Prisma as the source-of-truth schema but kept repositories mock-backed through [src/lib/mock-db/store.ts](/c:/Users/Owner/Desktop/ww11/src/lib/mock-db/store.ts) so the project stays usable without installs.
+- Built: [prisma/schema.prisma](../../prisma/schema.prisma), [src/types/domain.ts](../../src/types/domain.ts), [src/lib/mock-db/seed.ts](../../src/lib/mock-db/seed.ts), and repositories under [src/repositories](../../src/repositories).
+- Decisions made: Used Prisma as the source-of-truth schema but kept repositories mock-backed through [src/lib/mock-db/store.ts](../../src/lib/mock-db/store.ts) so the project stays usable without installs.
 - Why: This preserves realistic relational modeling and repository seams while honoring the no-install learning constraint.
 
 ## Stage 3 — Auth, permissions, validation, and domain rules
-- Built: [src/lib/auth/session.ts](/c:/Users/Owner/Desktop/ww11/src/lib/auth/session.ts), [src/lib/auth/permissions.ts](/c:/Users/Owner/Desktop/ww11/src/lib/auth/permissions.ts), [src/lib/http/routeContext.ts](/c:/Users/Owner/Desktop/ww11/src/lib/http/routeContext.ts), [src/lib/domain/protocolRules.ts](/c:/Users/Owner/Desktop/ww11/src/lib/domain/protocolRules.ts), [src/lib/domain/stateTransitions.ts](/c:/Users/Owner/Desktop/ww11/src/lib/domain/stateTransitions.ts), and validation schemas under [src/lib/validation](/c:/Users/Owner/Desktop/ww11/src/lib/validation).
+- Built: [src/lib/auth/session.ts](../../src/lib/auth/session.ts), [src/lib/auth/permissions.ts](../../src/lib/auth/permissions.ts), [src/lib/http/routeContext.ts](../../src/lib/http/routeContext.ts), [src/lib/domain/protocolRules.ts](../../src/lib/domain/protocolRules.ts), [src/lib/domain/stateTransitions.ts](../../src/lib/domain/stateTransitions.ts), and validation schemas under [src/lib/validation](../../src/lib/validation).
 - Decisions made: Centralized RBAC and site scoping, and kept protocol scheduling plus state transitions in pure domain helpers instead of inside repositories or components.
 - Why: The hard problems here are correctness and traceability, so the rules needed obvious homes.
 
 ## Stage 4 — Service layer and API surface
-- Built: [src/services/participantService.ts](/c:/Users/Owner/Desktop/ww11/src/services/participantService.ts), [src/services/visitService.ts](/c:/Users/Owner/Desktop/ww11/src/services/visitService.ts), [src/services/safetyEventService.ts](/c:/Users/Owner/Desktop/ww11/src/services/safetyEventService.ts), [src/services/protocolService.ts](/c:/Users/Owner/Desktop/ww11/src/services/protocolService.ts), and routes under [src/app/api](/c:/Users/Owner/Desktop/ww11/src/app/api).
+- Built: [src/services/participantService.ts](../../src/services/participantService.ts), [src/services/visitService.ts](../../src/services/visitService.ts), [src/services/safetyEventService.ts](../../src/services/safetyEventService.ts), [src/services/protocolService.ts](../../src/services/protocolService.ts), and routes under [src/app/api](../../src/app/api).
 - Decisions made: Mutations emit audit logs from the service layer, and routes remain thin wrappers around validation plus service calls.
 - Why: That keeps request traces clear and prevents business logic from fragmenting across HTTP files.
 
 ## Stage 5 — UI, tests, and learning docs
-- Built: Dashboard pages and components under [src/app/participants](/c:/Users/Owner/Desktop/ww11/src/app/participants), [src/components](/c:/Users/Owner/Desktop/ww11/src/components), React Query hooks under [src/hooks](/c:/Users/Owner/Desktop/ww11/src/hooks), focused tests under [tests](/c:/Users/Owner/Desktop/ww11/tests), and the docs under [docs/architecture](/c:/Users/Owner/Desktop/ww11/docs/architecture) and [docs/learning](/c:/Users/Owner/Desktop/ww11/docs/learning).
+- Built: Dashboard pages and components under [src/app/participants](../../src/app/participants), [src/components](../../src/components), React Query hooks under [src/hooks](../../src/hooks), focused tests under [tests](../../tests), and the docs under [docs/architecture](../../docs/architecture) and [docs/learning](../../docs/learning).
 - Decisions made: The UI deliberately uses the same REST surface the docs trace, so the frontend doubles as a reading aid rather than hiding the backend.
 - Why: The project’s main teaching goal is learning how stronger engineers read and structure backend-heavy products.
 
@@ -41,7 +41,7 @@
   Pros: Strong auditability, simple downstream visit operations, easier operational reporting.
   Cons: Requires more write-time orchestration.
   Likely future pain: Requires careful transaction boundaries in a production database.
-- Choice: Option 3, implemented by `participantService.enrollParticipant()` in [src/services/participantService.ts](/c:/Users/Owner/Desktop/ww11/src/services/participantService.ts) calling `buildScheduledVisits()` in [src/lib/domain/protocolRules.ts](/c:/Users/Owner/Desktop/ww11/src/lib/domain/protocolRules.ts).
+- Choice: Option 3, implemented by `participantService.enrollParticipant()` in [src/services/participantService.ts](../../src/services/participantService.ts) calling `buildScheduledVisits()` in [src/lib/domain/protocolRules.ts](../../src/lib/domain/protocolRules.ts).
 - Why this choice won: It best preserves historical truth and keeps future protocol activations from rewriting participant obligations.
 - What junior/mid/senior engineers notice differently:
   Junior: Sees that visit generation happens after enrollment.
@@ -58,7 +58,7 @@
   Pros: Realistic for sponsor-operated clinical systems and still teaches data isolation.
   Cons: Not the same as tenant isolation.
   Likely future pain: Tenant support would still require schema and session changes later.
-- Choice: Option 2, implemented in `getSessionFromRequest()` in [src/lib/auth/session.ts](/c:/Users/Owner/Desktop/ww11/src/lib/auth/session.ts) and `participantRepository.findById()` in [src/repositories/participantRepository.ts](/c:/Users/Owner/Desktop/ww11/src/repositories/participantRepository.ts).
+- Choice: Option 2, implemented in `getSessionFromRequest()` in [src/lib/auth/session.ts](../../src/lib/auth/session.ts) and `participantRepository.findById()` in [src/repositories/participantRepository.ts](../../src/repositories/participantRepository.ts).
 - Why this choice won: It matches the product description while preserving a clean path to future multi-tenancy.
 - What junior/mid/senior engineers notice differently:
   Junior: Sees site filters as a permission detail.
@@ -75,7 +75,7 @@
   Pros: Explicit request lifecycle and clearer separation between HTTP, validation, service, and repository layers.
   Cons: More boilerplate.
   Likely future pain: Endpoint sprawl if conventions weaken.
-- Choice: Option 2, implemented across [src/app/api](/c:/Users/Owner/Desktop/ww11/src/app/api), [src/lib/http/routeContext.ts](/c:/Users/Owner/Desktop/ww11/src/lib/http/routeContext.ts), and the service files.
+- Choice: Option 2, implemented across [src/app/api](../../src/app/api), [src/lib/http/routeContext.ts](../../src/lib/http/routeContext.ts), and the service files.
 - Why this choice won: It makes the architecture reviewable and matches the project’s backend-teaching focus.
 - What junior/mid/senior engineers notice differently:
   Junior: Sees the route-service split.
@@ -96,7 +96,7 @@
   Pros: Preserves realistic modeling and service/repository boundaries while remaining install-free.
   Cons: Some runtime and test steps remain illustrative until dependencies are installed.
   Likely future pain: Mock and Prisma implementations would need to stay aligned.
-- Choice: Option 3, implemented by pairing [prisma/schema.prisma](/c:/Users/Owner/Desktop/ww11/prisma/schema.prisma) with [src/lib/mock-db/store.ts](/c:/Users/Owner/Desktop/ww11/src/lib/mock-db/store.ts) and repositories under [src/repositories](/c:/Users/Owner/Desktop/ww11/src/repositories).
+- Choice: Option 3, implemented by pairing [prisma/schema.prisma](../../prisma/schema.prisma) with [src/lib/mock-db/store.ts](../../src/lib/mock-db/store.ts) and repositories under [src/repositories](../../src/repositories).
 - Why this choice won: It delivers real architecture without violating the project constraint.
 - What junior/mid/senior engineers notice differently:
   Junior: Sees a usable app with mock data.

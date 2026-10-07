@@ -1,18 +1,47 @@
 # Trace protocol activation
 
-Trace ACTIVE: list versions, find target, rule throws, repository and audit remain untouched. Trace DRAFT: list, rule returns target, repository retires sibling and activates target, audit records once.
+Fill in the right-hand columns before you read the runtime test.
 
-Mutation lab restores retired-only guard; ACTIVE then reaches repository and test fails at zero activation.
+## Table A: service-level traces (what the runtime lab covers)
 
-Use [rules](../src/lib/domain/protocolRules.ts), [repository](../src/repositories/protocolRepository.ts), and [runtime test](../tests/runtime-protocol-activation.test.mjs).
+| Scenario | `findAll` | Rule result | `activate` | Audit | Outcome | Lab case |
+|---|---|---|---|---|---|---|
+| DRAFT target | yes | returns target | yes; same-code ACTIVE becomes RETIRED | 1 | ACTIVE row returned | 2 (lines 20-24) |
+| ACTIVE target | yes | throws `Only draft...` | no | 0 | rejection | 1 (17-19) |
+| RETIRED target | yes | throws `Only draft...` | no | 0 | rejection | 1 (17-19) |
+| Missing id | yes | throws `...not found.` | no | 0 | rejection | 3 (25-27) |
+| DRAFT, audit throws | yes | returns target | yes | 1 attempt, throws | original error; state already changed | 4 (28-30) |
 
-Trace prompt: draw the ACTIVE stop and DRAFT success paths separately.
+Stop tracing as soon as the rule throws. Nothing after `protocolService.ts:70` runs.
 
-The trace makes the side-effect boundary visible: the ACTIVE path ends at the pure rule; the DRAFT path proceeds through repository and audit. A mutation that moves the guard later should fail the zero-call assertion. Record the audit actor only on the successful branch and compare it with the session user. The lab is especially useful when a future change adds a catch block that hides the rule error. Stop tracing when the rule throws. The stopped path has no repository mutation.
+## Table B: state after a DRAFT activation (runtime fixture)
 
-| Scenario | Target after call | Sibling | Audit |
+| Row | Before | After | Same object? |
 |---|---|---|---|
-| Draft success | ACTIVE | Same-code ACTIVE becomes RETIRED | One |
-| ACTIVE refusal | Unchanged | Unchanged | None |
-| Missing id | No target | Unchanged | None |
-| Audit rejects | ACTIVE remains | Retirement remains | One failed attempt |
+| `draft` (P v2) | DRAFT | ACTIVE, new `updatedAt` | no (spread copy) |
+| `active` (P v1) | ACTIVE | RETIRED, new `updatedAt` | no |
+| `retired` (P v0) | RETIRED | RETIRED | yes |
+| `other` (OTHER v1) | ACTIVE | ACTIVE | yes |
+
+The "same object" column follows from `protocolRepository.ts:54-76`. Only the target and same-code `ACTIVE` rows are spread into new objects. The fixture rows have no `updatedAt` field before activation; the repository adds one.
+
+## Table C: route-level outcomes (read the code; the lab does not run routes)
+
+| Request | Header `x-demo-user-id` | Body | Status | Why |
+|---|---|---|---|---|
+| activate `protocol-acme-1-v2` | (none) | `{"activatedAt":"2026-05-01T00:00:00.000Z"}` | 400 | defaults to the data manager (`session.ts:19`); v2 is already ACTIVE in the seed (`seed.ts:101`) |
+| activate a newly created DRAFT | `user-data-manager` | valid | 200 | rule passes; v2 retired |
+| activate any id | `user-coordinator-site-101` | anything | 403 | no `PROTOCOL_VERSION_MANAGE` (`permissions.ts:15-21`) |
+| activate any id | `nobody` | anything | 401 | `Session user was not found.` (`session.ts:22-24`) |
+| activate a DRAFT | `user-data-manager` | `{}` | 400 | Zod failure on `activatedAt` before the service runs |
+
+## Mutation lab
+
+Restore the old rule from the snapshot (`status === "RETIRED"` only) and rerun the runtime test. Predict which assertion fails first.
+
+**Check:** Case 1's loop handles `active` first. The service now calls `activate`, the `assert.rejects` at line 18 fails because the promise resolves, and the state equality check never runs. Case 2 still passes. Revert when you are done.
+
+## Exercise
+
+**Goal:** Extend Table A with a "DRAFT of a protocol code that has no ACTIVE version yet" row.
+**Check:** The rule returns the target, and `activate` changes only the target, because no same-code `ACTIVE` sibling exists to retire (`protocolRepository.ts:67`). One audit is written. Add it as a fifth runtime case using a fixture row with a new `protocolCode`.
